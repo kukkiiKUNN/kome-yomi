@@ -5,6 +5,13 @@ const zhOnly = /[们这吗呢吧啊哈哦呀嘛你她谁怎么说话时间东车
 const zhTrad = /[們這嗎妳誰麼說話對還進過讓認識謝請給從樣覺點個為讚歡樂]/;
 const jaOnly = /[々〆ヶ円図売読込働峠畑辻榊凪圧広拡黒歩実気毎発変帰単経済対応様]/;
 
+// 英語と同じ文字を使う、ほかの言語
+const latin = ["es", "fr", "de", "pt", "it", "id", "ms", "vi", "tr", "pl", "nl", "sv", "da", "nb", "fi", "ro", "cs", "hu", "sk", "hr", "ca"];
+// どの国でも使う短い言葉は、英語のままにする
+const world = /^(gg|ggs|lol|lmao|omg|wtf|ez|gl|hf|ns|wp|ok|hi|hey|hello|pro|nice|good|cool|wow|no|bro)[\s!.]*$/i;
+const letters = [[/\p{Script=Hangul}/u, "ko"], [/\p{Script=Thai}/u, "th"], [/\p{Script=Arabic}/u, "ar"], [/\p{Script=Hebrew}/u, "he"], [/\p{Script=Devanagari}/u, "hi"], [/\p{Script=Greek}/u, "el"]];
+
+// "ja" "en" "zh" か、ほかの言語なら "es" "ko" など。読めないものは ""
 function findLang(text, hint, main) {
   if (/[\u3041-\u3096\u30a1-\u30fa]/.test(text)) return "ja";
   const tip = (hint || "").toLowerCase().slice(0, 2);
@@ -14,11 +21,11 @@ function findLang(text, hint, main) {
     if (jaOnly.test(text)) return "ja";
     return main === "zh" ? "zh" : "ja";
   }
-  // ハングル、キリル文字、タイ文字、アラビア文字など
-  if (/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(text)) return "";
+  for (const [look, lang] of letters) if (look.test(text)) return lang;
+  if (/\p{Script=Cyrillic}/u.test(text)) return tip === "uk" ? "uk" : "ru";
   // wwwや888だけのときは、アプリの言葉で読む
   if (/^[\sw]+$/i.test(text) && main === "ja") return "ja";
-  if (/[a-z\u00c0-\u024f]/i.test(text)) return "en";
+  if (/[a-z\u00c0-\u024f]/i.test(text)) return latin.includes(tip) && !world.test(text) ? tip : "en";
   return /[0-9０-９]/.test(text) ? main : "";
 }
 
@@ -32,6 +39,24 @@ function cleanText(text) {
     .replace(/(.)\1{4,}/gu, "$1$1$1")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// 「@名前 本文」を、名前と本文に分ける
+function cutReply(text) {
+  const got = text.match(/^\s*@(\S+)\s+(\S[\s\S]*)$/);
+  return got ? { to: got[1], text: got[2] } : { to: "", text };
+}
+
+// 読み方の辞書を使う。list は [{ from, to }]
+function useWords(text, list) {
+  for (const { from, to } of list) {
+    if (!from) continue;
+    const word = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // 英数字の言葉は、ほかの単語の一部のときは変えない（ns と answer など）
+    const edge = /^[\w]+$/.test(from);
+    text = text.replace(new RegExp(edge ? `(?<![a-z0-9])${word}(?![a-z0-9])` : word, "gi"), () => to);
+  }
+  return text;
 }
 
 // その言語らしい読み方にする
@@ -55,4 +80,6 @@ function hasNg(text, list) {
   return list.some((w) => w.trim() && small.includes(w.trim().normalize("NFKC").toLowerCase()));
 }
 
-if (typeof module !== "undefined") module.exports = { findLang, cleanText, sayText, cleanName, hasNg };
+const isAsk = (text) => /[?？]|教えて|おしえて|什么|怎么|吗/.test(text);
+
+if (typeof module !== "undefined") module.exports = { findLang, cleanText, cutReply, useWords, sayText, cleanName, hasNg, isAsk };

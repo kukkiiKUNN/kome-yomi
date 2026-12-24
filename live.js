@@ -26,9 +26,13 @@ function person(user) {
 // 届いたデータを、アプリで使う形にする。いらないものは null
 function read(type, d) {
   const id = d.common?.msgId || "";
-  if (type === "roomInfo") return { kind: "room", title: d.roomInfo?.title || "", name: d.user?.nickname || "" };
+  if (type === "roomInfo") {
+    const start = Number(d.roomInfo?.startTime) || 0;
+    return { kind: "room", id: String(d.roomInfo?.id || ""), name: d.user?.nickname || "", start: start * 1000, followers: d.user?.followers ?? null };
+  }
   if (type === "WebcastRoomUserSeqMessage") return { kind: "people", count: d.viewerCount ?? 0 };
-  if (type === "WebcastChatMessage") return { kind: "chat", id, user: person(d.user), text: d.comment || d.content || "", lang: d.contentLanguage || "" };
+  if (type === "WebcastLikeMessage") return { kind: "like", total: d.totalLikeCount || 0 };
+  if (type === "WebcastChatMessage") return { kind: "chat", id, user: person(d.user), text: d.comment || d.content || "", lang: d.contentLanguage || "", fan: !!(d.userIdentity?.isFollowerOfAnchor || d.userIdentity?.isMutualFollowingWithAnchor) };
   if (type === "WebcastMemberMessage") return { kind: "join", id, user: person(d.user) };
   if (type === "WebcastSocialMessage") {
     const label = d.common?.displayText?.displayType || "";
@@ -39,7 +43,7 @@ function read(type, d) {
     const gift = d.giftDetails || d.gift || {};
     // 連打できるギフトは、連打が終わったときに1回だけ知らせる
     if (gift.giftType === 1 && !d.repeatEnd) return null;
-    return { kind: "gift", id, user: person(d.user), gift: gift.giftName || gift.name || "", count: d.repeatCount || 1 };
+    return { kind: "gift", id, user: person(d.user), gift: gift.giftName || gift.name || "", count: d.repeatCount || 1, dia: (gift.diamondCount || 0) * (d.repeatCount || 1) };
   }
   return null;
 }

@@ -1,5 +1,5 @@
 // アプリ本体：ウィンドウ、メニュー、設定の保存
-const { app, BrowserWindow, Menu, ipcMain, shell, powerSaveBlocker } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, shell, powerSaveBlocker, globalShortcut, screen, nativeImage } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const live = require("./live");
@@ -9,9 +9,17 @@ const keyPage = "https://www.eulerstream.com/register";
 const dmgPage = "https://github.com/kukkiiKUNN/kome-yomi/releases/latest";
 const isMac = process.platform === "darwin";
 let win = null;
+let mini = null;
 let awake = null;
 
-const file = () => path.join(app.getPath("userData"), "settings.json");
+// 保存するファイルは、この3つだけ
+const names = { settings: "settings.json", people: "people.json", window: "window.json" };
+const place = (name) => path.join(app.getPath("userData"), name);
+const readFile = (name) => { try { return JSON.parse(fs.readFileSync(place(names[name]), "utf8")); } catch { return {}; } };
+function saveFile(name, data) {
+  fs.mkdirSync(app.getPath("userData"), { recursive: true });
+  fs.writeFileSync(place(names[name]), JSON.stringify(data, null, 2), { mode: 0o600 });
+}
 
 const menuText = {
   ja: { edit: "編集", undo: "取り消す", redo: "やり直す", cut: "カット", copy: "コピー", paste: "ペースト", all: "すべてを選択", read: "読み上げ", pause: "一時停止／再開", skip: "次へとばす", clear: "待ちを全部消す", window: "ウインドウ", about: "KomeYomiについて", hide: "KomeYomiを隠す", quit: "KomeYomiを終了", min: "しまう", close: "閉じる" },
@@ -41,16 +49,20 @@ function makeMenu(lang) {
 }
 
 function openWindow() {
+  // 前に閉じたときの場所と大きさで開く。画面の外なら、まん中に出す
+  const old = readFile("window");
+  const seen = old.width && screen.getAllDisplays().some(({ workArea: a }) => old.x < a.x + a.width - 80 && old.x + old.width > a.x + 80 && old.y >= a.y - 10 && old.y < a.y + a.height - 80);
+  const max = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1040,
-    height: 720,
+    width: Math.min(1320, max.width),
+    height: Math.min(840, max.height),
+    ...(seen ? old : {}),
     minWidth: 860,
     minHeight: 560,
     title: "KomeYomi",
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 20, y: 22 },
-    vibrancy: "sidebar",
-    backgroundColor: isMac ? "#00000000" : "#e9ebf0",
+    trafficLightPosition: { x: 28, y: 32 },
+    backgroundColor: "#151517",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       backgroundThrottling: false,
@@ -58,10 +70,45 @@ function openWindow() {
     }
   });
   win.loadFile(path.join(__dirname, "src", "index.html"));
-  win.on("closed", () => { live.stop(); sleepOk(); win = null; });
+  win.on("close", () => saveFile("window", win.getNormalBounds()));
+  win.on("closed", () => { live.stop(); sleepOk(); win = null; mini?.close(); });
   win.webContents.on("did-finish-load", () => global.code?.ok());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
+  safe(win);
+}
+
+// 知らないページは開かせない
+function safe(w) {
+  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  w.webContents.on("will-navigate", (e) => e.preventDefault());
+}
+
+// ゲームの上に浮く、小さい窓
+function openMini() {
+  if (mini) return;
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = 480;
+  mini = new BrowserWindow({
+    width,
+    height: 84,
+    x: Math.round(area.x + (area.width - width) / 2),
+    y: area.y + 8,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    fullscreenable: false,
+    hasShadow: false,
+    show: false,
+    ...(isMac ? { type: "panel" } : {}),
+    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false }
+  });
+  mini.setAlwaysOnTop(true, "screen-saver");
+  mini.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  mini.loadFile(path.join(__dirname, "src", "mini.html"));
+  // ゲームの操作をじゃましないように、選ばれた状態にしないで出す
+  mini.once("ready-to-show", () => mini.showInactive());
+  mini.on("closed", () => { mini = null; win?.webContents.send("miniOpen", false); });
+  mini.webContents.on("did-finish-load", () => win?.webContents.send("miniOpen", true));
+  safe(mini);
 }
 
 // 配信中はMacが勝手に寝ないようにする
@@ -73,13 +120,30 @@ function sleepOk() {
   awake = null;
 }
 
-ipcMain.handle("load", () => {
-  try { return JSON.parse(fs.readFileSync(file(), "utf8")); } catch { return {}; }
+ipcMain.handle("load", (e, name) => (names[name] ? readFile(name) : {}));
+ipcMain.on("save", (e, name, data) => names[name] && saveFile(name, data));
+
+// 背景の画像
+ipcMain.handle("loadBack", () => { try { return fs.readFileSync(place("back.jpg")); } catch { return null; } });
+ipcMain.on("saveBack", (e, data) => (data ? fs.writeFileSync(place("back.jpg"), Buffer.from(data)) : fs.rmSync(place("back.jpg"), { force: true })));
+// iPhoneの写真（HEIC）は、Macに変換してもらう
+ipcMain.handle("readPhoto", async (e, file) => {
+  try { return (await nativeImage.createThumbnailFromPath(file, { width: 2560, height: 2560 })).toJPEG(90); } catch { return null; }
 });
-ipcMain.on("save", (e, data) => {
-  fs.mkdirSync(path.dirname(file()), { recursive: true });
-  fs.writeFileSync(file(), JSON.stringify(data, null, 2), { mode: 0o600 });
+
+// ミニ窓
+ipcMain.on("mini", (e, yes) => (yes ? openMini() : mini?.close()));
+ipcMain.on("sendMini", (e, data) => mini?.webContents.send("mini", data));
+ipcMain.on("press", (e, name) => win?.webContents.send("menu", name));
+
+// ゲーム中でも使えるショートカット
+ipcMain.handle("keys", (e, yes) => {
+  globalShortcut.unregisterAll();
+  if (!yes) return true;
+  const list = { "Control+Alt+P": "pause", "Control+Alt+Right": "skip" };
+  return Object.entries(list).every(([key, name]) => globalShortcut.register(key, () => win?.webContents.send("menu", name)));
 });
+
 ipcMain.on("start", (e, name, key) => {
   stayAwake();
   live.start(name, key, (item) => win?.webContents.send("live", item));
@@ -103,4 +167,5 @@ app.whenReady().then(() => {
   openWindow();
   app.on("activate", () => { if (!win) openWindow(); });
 });
+app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());

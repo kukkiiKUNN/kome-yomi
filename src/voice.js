@@ -2,11 +2,13 @@
 const talk = { list: [], now: null, last: null, paused: false };
 
 const best = { ja: ["Kyoko"], en: ["Samantha"], zh: ["Ting", "婷婷"] };
+// 声の名前についている「(日本語（日本）)」などを取る
+const shortName = (v) => v.name.replace(/\s*[(（].*(日本|英語|中国|英语|日语|中文|語|语|Japan|English|Chinese|China|Taiwan).*[)）]$/, "");
 const goodVoice = /拡張|プレミアム|Enhanced|Premium|增强|優化|优化|高级/;
 
 function voicesOf(lang) {
   const list = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
-  const point = (v) => (best[lang].some((n) => v.name.startsWith(n)) ? 2 : 0) + (goodVoice.test(v.name) ? 1 : 0);
+  const point = (v) => ((best[lang] || []).some((n) => v.name.startsWith(n)) ? 2 : 0) + (goodVoice.test(v.name) ? 1 : 0);
   return list.sort((a, b) => point(b) - point(a) || a.name.localeCompare(b.name));
 }
 
@@ -24,7 +26,7 @@ function speak(text, lang, onStep) {
     s.lang = voice?.lang || lang;
     s.volume = me.volume;
     s.pitch = me.high;
-    s.rate = me.speed + (me.hurry ? Math.min(0.6, Math.max(0, talk.list.length - 2) * 0.1) : 0);
+    s.rate = (me.speeds[lang] || me.speeds.en) + (me.hurry ? Math.min(0.6, Math.max(0, talk.list.length - 2) * 0.1) : 0);
     // 声が返事をしなくなったときも、次に進めるようにする
     const timer = setTimeout(end, 6000 + (text.length * 700) / s.rate);
     function end() {
@@ -87,5 +89,18 @@ function pause() {
 
 function clearTalk() {
   talk.list = [];
+  showTalk();
+}
+
+// もう一度読む。今読んでいるものの次に入れる
+function readAgain(item) {
+  talk.list = talk.list.filter((i) => i !== item);
+  if (talk.now !== item) talk.list.unshift(item);
+  showTalk();
+  readNext();
+}
+
+function dropTalk(item) {
+  talk.list = talk.list.filter((i) => i !== item);
   showTalk();
 }

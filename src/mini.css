@@ -1,0 +1,20 @@
+:root { font: 13px/1.4 -apple-system, "SF Pro Text", "Hiragino Sans", "PingFang SC", "Noto Sans CJK JP", sans-serif; --bg: #17171bf2; --ink: #f7f7f9; --soft: #bcbcc7; --dim: #97a5b8; --up: #ffffff24; --edge: #ffffff33; }
+:root[data-look=light] { --bg: #fffffff5; --ink: #1d1d1f; --soft: #4f4f59; --dim: #66758a; --up: #0000001a; --edge: #00000026; }
+:lang(zh) { font-family: -apple-system, "SF Pro Text", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { padding: 10px; overflow: hidden; user-select: none; cursor: default; -webkit-font-smoothing: antialiased; }
+#box { display: flex; align-items: center; gap: 4px; height: 64px; padding: 8px 10px 8px 8px; border-radius: 99px; background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge), 0 3px 10px #0005; -webkit-app-region: drag; }
+#face { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: hsl(var(--hue, 220) 42% 40%); color: #fff; font-size: 19px; font-weight: 700; }
+#pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#main { flex: 1; min-width: 0; margin: 0 8px; }
+p { overflow: hidden; white-space: nowrap; }
+#name { color: var(--soft); font-size: 12px; text-overflow: ellipsis; }
+#text { font-size: 18px; font-weight: 700; }
+#text span:last-child { color: var(--dim); }
+.idle #text { font-size: 13.5px; font-weight: 500; color: var(--soft); }
+button { flex: none; width: 36px; height: 36px; padding: 9px; border: 0; border-radius: 50%; background: none; color: var(--ink); -webkit-app-region: no-drag; }
+button:hover { background: var(--up); }
+button:focus-visible { outline: 2px solid var(--ink); }
+#close { width: 28px; height: 28px; padding: 6px; color: var(--soft); }
+svg { display: block; width: 100%; height: 100%; }
