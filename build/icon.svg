@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#5b8df0"/><stop offset=".52" stop-color="#6a62c8"/><stop offset="1" stop-color="#b0568f"/></linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eceaf6"/></linearGradient>
+    <filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".28"/></filter>
+    <filter id="t" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#1d1245" flood-opacity=".32"/></filter>
+  </defs>
+  <path filter="url(#s)" fill="url(#g)" d="M285 100h454c62 0 98 6 129 27 21 14 37 32 48 55 14 30 8 70 8 141v378c0 71 6 111-8 141-11 23-27 41-48 55-31 21-67 27-129 27H285c-62 0-98-6-129-27-21-14-37-32-48-55-14-30-8-70-8-141V323c0-71-6-111 8-141 11-23 27-41 48-55 31-21 67-27 129-27z"/>
+  <path filter="url(#t)" fill="url(#w)" d="M512 268c-166 0-292 102-292 236 0 77 41 144 107 187 6 4 9 12 7 19l-19 62c-4 13 10 24 22 17l92-53c5-3 11-4 17-3 21 5 43 7 66 7 166 0 292-102 292-236S678 268 512 268z"/>
+  <g fill="url(#g)">
+    <rect x="336" y="462" width="44" height="84" rx="22"/><rect x="413" y="414" width="44" height="180" rx="22"/><rect x="490" y="374" width="44" height="260" rx="22"/><rect x="567" y="430" width="44" height="148" rx="22"/><rect x="644" y="466" width="44" height="76" rx="22"/>
+  </g>
+</svg>

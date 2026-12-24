@@ -1,0 +1,19 @@
+{
+  "name": "komeyomi",
+  "productName": "KomeYomi",
+  "version": "1.0.0",
+  "description": "TikTok LIVEのコメントを読み上げるMacアプリ",
+  "author": "Cookie",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "boot.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js",
+    "files": "node make-files.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "shell": 1
+}

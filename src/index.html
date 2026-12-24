@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: data:">
+  <title>KomeYomi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="side">
+    <div class="grab"></div>
+    <form id="form">
+      <span class="at">@</span>
+      <input id="user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-hint="user">
+      <button id="go" type="submit"></button>
+    </form>
+    <p id="state" aria-live="polite"><i id="dot"></i><span id="stateText"></span><span id="people"></span></p>
+    <div id="feed"></div>
+    <p id="noList" data-t="noList"></p>
+  </aside>
+
+  <main id="stage">
+    <div class="grab"></div>
+    <div id="back" aria-hidden="true"></div>
+    <div id="view"><div id="lines"></div></div>
+    <div id="empty">
+      <p data-t="empty"></p>
+      <button id="test" class="glass word" data-t="test"></button>
+    </div>
+    <div id="corner">
+      <button id="new" class="word" hidden></button>
+      <button id="open" class="glass round" data-icon="settings" data-label="settings"></button>
+    </div>
+    <div id="bar" class="glass">
+      <button id="pause" class="round" data-label="pause"></button>
+      <button id="skip" class="round" data-icon="skip" data-label="skip"></button>
+      <button id="clear" class="round" data-icon="clear" data-label="clear"></button>
+      <span class="cut"></span>
+      <label class="sound"><span data-icon="sound"></span><input id="volume" type="range" min="0" max="1" step="0.05" data-label="volume"></label>
+      <span id="wait"></span>
+    </div>
+
+    <section id="panel" class="glass" inert data-label="settings">
+      <header><h2 data-t="settings"></h2><button id="shut" class="round" data-icon="close" data-label="close"></button></header>
+      <div class="scroll">
+        <h3 data-t="language"></h3>
+        <div class="group"><div class="pick" id="lang" role="radiogroup" data-label="language">
+          <button role="radio" data-lang="ja" lang="ja">日本語</button><button role="radio" data-lang="en" lang="en">English</button><button role="radio" data-lang="zh" lang="zh-CN">中文</button>
+        </div></div>
+
+        <h3 data-t="voice"></h3>
+        <div class="group" id="voices"></div>
+        <div class="group">
+          <label class="row"><span data-t="speed"></span><input data-num="speed" type="range" min="0.6" max="2" step="0.1"><output></output></label>
+          <label class="row"><span data-t="high"></span><input data-num="high" type="range" min="0.5" max="1.6" step="0.1"><output></output></label>
+          <label class="row"><span data-t="hurry"></span><input data-on="hurry" type="checkbox" role="switch"></label>
+        </div>
+
+        <h3 data-t="what"></h3>
+        <div class="group">
+          <label class="row"><span data-t="chat"></span><input data-on="chat" type="checkbox" role="switch"></label>
+          <label class="row"><span data-t="name"></span><input data-on="name" type="checkbox" role="switch"></label>
+          <label class="row"><span data-t="gift"></span><input data-on="gift" type="checkbox" role="switch"></label>
+          <label class="row"><span data-t="follow"></span><input data-on="follow" type="checkbox" role="switch"></label>
+          <label class="row"><span data-t="join"></span><input data-on="join" type="checkbox" role="switch"></label>
+        </div>
+
+        <h3 data-t="skipTitle"></h3>
+        <div class="group">
+          <label class="row"><span data-t="same"></span><input data-on="same" type="checkbox" role="switch"></label>
+          <label class="row"><span data-t="long"></span><input data-num="long" type="number" min="10" max="300"><span data-t="longEnd"></span></label>
+          <label class="row"><span data-t="max"></span><input data-num="max" type="number" min="1" max="50"><span data-t="maxEnd"></span></label>
+          <label class="row tall"><span data-t="ng"></span><textarea id="ng" rows="3" spellcheck="false"></textarea></label>
+        </div>
+
+        <h3 data-t="muted"></h3>
+        <div class="group" id="muted"></div>
+
+        <h3 data-t="other"></h3>
+        <div class="group">
+          <label class="row"><span data-t="top"></span><input data-on="top" type="checkbox" role="switch"></label>
+          <div class="row"><span data-t="key"></span><button id="keyOpen" class="small"></button></div>
+          <div class="row"><span id="version"></span><button id="check" class="small" data-t="check"></button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="keyBox">
+    <form id="keyForm" method="dialog">
+      <h2 data-t="keyTitle"></h2>
+      <p data-t="keyWhy"></p>
+      <ol><li data-t="key1"></li><li data-t="key2"></li><li data-t="key3"></li></ol>
+      <button id="keyPage" type="button" class="small" data-t="keyOpen"></button>
+      <input id="key" type="password" autocomplete="off" data-hint="keyHint" aria-describedby="keyNote">
+      <p id="keyNote" aria-live="polite"></p>
+      <div class="ends"><button id="keyShut" type="button" class="word" data-t="close"></button><button type="submit" class="word main" data-t="ok"></button></div>
+    </form>
+  </dialog>
+
+  <script src="words.js"></script>
+  <script src="clean.js"></script>
+  <script src="icons.js"></script>
+  <script src="voice.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

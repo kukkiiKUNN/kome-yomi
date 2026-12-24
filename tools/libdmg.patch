@@ -1,0 +1,73 @@
+diff -ruN -x b -x '*.orig' a/dmg/CMakeLists.txt libdmg-hfsplus-master/dmg/CMakeLists.txt
+--- a/dmg/CMakeLists.txt	2015-04-11 14:02:41.000000000 +0900
++++ b/dmg/CMakeLists.txt	2026-12-24 23:07:04.722542053 +0900
+@@ -19,7 +19,7 @@
+ add_library(dmg adc.c base64.c checksum.c dmgfile.c dmglib.c filevault.c io.c partition.c resources.c udif.c)
+ 
+ IF(OPENSSL_FOUND)
+-	add_definitions(-DHAVE_CRYPT)
++	
+ 	include_directories(${OPENSSL_INCLUDE_DIR})
+ 	target_link_libraries(dmg ${CRYPTO_LIBRARIES})
+ 	IF(WIN32)
+diff -ruN -x b -x '*.orig' a/hfs/hfs.c libdmg-hfsplus-master/hfs/hfs.c
+--- a/hfs/hfs.c	2015-04-11 14:02:41.000000000 +0900
++++ b/hfs/hfs.c	2026-12-24 23:16:54.338897770 +0900
+@@ -279,6 +279,10 @@
+ 			cmd_rmall(volume, argc - 2, argv + 2);
+ 		} else if(strcmp(argv[2], "addall") == 0) {
+ 			cmd_addall(volume, argc - 2, argv + 2);
++		} else if(strcmp(argv[2], "untar") == 0) {
++			AbstractFile* tarIn = createAbstractFileFromFile(fopen(argv[3], "rb"));
++			hfs_untar(volume, tarIn);
++			tarIn->close(tarIn);
+ 		} else if(strcmp(argv[2], "grow") == 0) {
+ 			cmd_grow(volume, argc - 2, argv + 2);
+ 		} else if(strcmp(argv[2], "debug") == 0) {
+diff -ruN -x b -x '*.orig' a/hfs/hfslib.c libdmg-hfsplus-master/hfs/hfslib.c
+--- a/hfs/hfslib.c	2015-04-11 14:02:41.000000000 +0900
++++ b/hfs/hfslib.c	2026-12-24 23:17:12.253841083 +0900
+@@ -500,14 +500,16 @@
+ 	while(list != NULL) {
+ 		if(list->record->recordType == kHFSPlusFolderRecord) {
+ 			folder = (HFSPlusCatalogFolder*)list->record;
+-			printf("%06o ", folder->permissions.fileMode);
++			printf("#%u ", folder->folderID);
++	printf("%06o ", folder->permissions.fileMode);
+ 			printf("%3d ", folder->permissions.ownerID);
+ 			printf("%3d ", folder->permissions.groupID);
+ 			printf("%12d ", folder->valence);
+ 			fileTime = APPLE_TO_UNIX_TIME(folder->contentModDate);
+ 		} else if(list->record->recordType == kHFSPlusFileRecord) {
+ 			file = (HFSPlusCatalogFile*)list->record;
+-			printf("%06o ", file->permissions.fileMode);
++			printf("#%u ", file->fileID);
++	printf("%06o ", file->permissions.fileMode);
+ 			printf("%3d ", file->permissions.ownerID);
+ 			printf("%3d ", file->permissions.groupID);
+ 			printf("%12" PRId64 " ", file->dataFork.logicalSize);
+@@ -587,7 +589,10 @@
+ 		uint32_t gid;
+ 
+ 		sscanf(&block[100], "%o", &mode);
+-		fileName = &block[0];
++		static char fullPath[400];
++		if(block[345] != '\0') snprintf(fullPath, sizeof(fullPath), "%.155s/%.100s", &block[345], &block[0]);
++		else snprintf(fullPath, sizeof(fullPath), "%.100s", &block[0]);
++		fileName = fullPath;
+ 		sscanf(&block[156], "%o", &type);
+ 		target = &block[157];
+ 		sscanf(&block[124], "%o", &size);
+@@ -636,8 +641,10 @@
+ 			makeSymlink(fileName, target, volume);
+ 		}
+ 
+-		chmodFile(fileName, mode, volume);
+-		chownFile(fileName, uid, gid, volume);
++		if(type != 2) {
++			chmodFile(fileName, mode, volume);
++			chownFile(fileName, uid, gid, volume);
++		}
+ 
+ loop:
+ 
